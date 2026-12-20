@@ -389,6 +389,14 @@ pub fn activation_commands(env: &PythonEnv) -> Vec<ShellCommand> {
     let mut out = Vec::new();
     let mut add = |shell: &str, command: String| out.push(ShellCommand { shell: shell.into(), command });
     let root = &env.root;
+    if env.kind == EnvKind::Renv {
+        // renv switches itself on when R starts in the project folder;
+        // from anywhere else, load() points R at the project library.
+        let project = crate::renv::r_path(root);
+        add("R console", format!("renv::load(\"{project}\")"));
+        add("Auto-load", format!("renv::activate(\"{project}\")"));
+        return out;
+    }
     if env.kind == EnvKind::Conda {
         add("Conda", format!("conda activate \"{}\"", root.display()));
         return out;
@@ -538,6 +546,21 @@ mod tests {
         let env = PythonEnv::new("e", python, root.clone(), EnvKind::Venv, "project", None);
         let cmds = activation_commands(&env);
         assert!(cmds[0].command.contains(&p(&root)));
+    }
+
+    #[test]
+    fn activation_for_renv_is_r_code_and_delete_refuses() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("my project");
+        std::fs::create_dir_all(root.join("renv")).unwrap();
+        std::fs::write(root.join("renv.lock"), "{}").unwrap();
+        let env = crate::renv::project_env(&root);
+        let cmds = activation_commands(&env);
+        let path = crate::renv::r_path(&root);
+        assert_eq!(cmds[0].command, format!("renv::load(\"{path}\")"));
+        assert!(!cmds.iter().any(|c| c.command.contains('\\')));
+        assert!(delete_env(&root, dir.path()).is_err());
+        assert!(root.join("renv.lock").is_file());
     }
 
     /// End-to-end with the Python running these tests, when there is one.

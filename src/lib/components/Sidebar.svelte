@@ -10,7 +10,9 @@
     app.select(env.id);
     contextMenu(e, [
       { label: "Show in Folder", action: () => app.showInFolder(env.root) },
-      { label: "Copy Interpreter Path", action: () => app.copy(env.python, "Interpreter path") },
+      env.kind === "renv"
+        ? { label: "Copy Project Path", action: () => app.copy(env.root.replaceAll("\\", "/"), "Project path") }
+        : { label: "Copy Interpreter Path", action: () => app.copy(env.python, "Interpreter path") },
       {
         label: "Copy Activation Command",
         action: async () => {

@@ -68,7 +68,7 @@ class AppState {
   /** Bumped when packages of the selected env changed and should be reloaded. */
   packagesVersion = $state(0);
   /** Requested detail tab, so jobs can switch to the log. */
-  tab = $state<"packages" | "activate" | "log">("packages");
+  tab = $state<"packages" | "activate" | "log" | "manage">("packages");
   paletteOpen = $state(false);
   dialog = $state<null | "create" | "settings">(null);
   /** Set by context menus; EnvDetail opens its delete confirmation for this env id. */

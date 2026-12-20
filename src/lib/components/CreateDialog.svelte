@@ -20,7 +20,7 @@
 
   const installed = $derived(
     app.envs
-      .filter((e) => !e.isVenv && e.kind !== "conda" && e.version)
+      .filter((e) => !e.isVenv && e.kind !== "conda" && e.kind !== "renv" && e.version)
       .sort((a, b) => (b.version ?? "").localeCompare(a.version ?? "", undefined, { numeric: true })),
   );
 

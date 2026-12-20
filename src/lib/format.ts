@@ -6,6 +6,7 @@ export const KIND_LABEL: Record<EnvKind, string> = {
   uv: "uv-managed Python",
   pyenv: "pyenv",
   system: "System Python",
+  renv: "R projects (renv)",
 };
 
 export const KIND_SINGULAR: Record<EnvKind, string> = {
@@ -14,9 +15,10 @@ export const KIND_SINGULAR: Record<EnvKind, string> = {
   uv: "uv-managed Python",
   pyenv: "pyenv Python",
   system: "System Python",
+  renv: "renv project",
 };
 
-export const KIND_ORDER: EnvKind[] = ["venv", "conda", "uv", "pyenv", "system"];
+export const KIND_ORDER: EnvKind[] = ["venv", "conda", "uv", "pyenv", "system", "renv"];
 
 export function plural(n: number, word: string): string {
   return `${n} ${word}${n === 1 ? "" : "s"}`;

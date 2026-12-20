@@ -39,6 +39,13 @@ Git Bash, Conda and `uv run`, ready to copy.
 **Deletes safely**: only folders that really are environments (they contain `pyvenv.cfg`
 or `conda-meta`) can be deleted. Base interpreters can't.
 
+**Shows R projects managed by renv** (read-only): any folder with `renv.lock` or
+`renv/activate.R` in the same places it looks for `.venv` folders. For each project it shows
+the R and Bioconductor versions, every package recorded in `renv.lock` next to the version
+installed in the project library, and ready-to-copy R code to activate the project, manage
+its packages and remove renv while keeping your files. It reads files only and never
+starts R or changes the project.
+
 ### Keyboard
 
 | Keys | Action |

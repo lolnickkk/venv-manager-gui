@@ -1,6 +1,6 @@
 // Browser-only preview data (dev builds), so the UI can be reviewed in a
 // normal browser where the Tauri backend is not available.
-import type { Cmd, CreatePlan, Defaults, EnvDetails, EnvMeta, Package, PythonEnv, ShellCommand, Tools } from "./api";
+import type { Cmd, CreatePlan, Defaults, EnvDetails, EnvMeta, Package, PythonEnv, RenvInfo, ShellCommand, Tools } from "./api";
 
 const home = "/home/dev";
 const env = (p: Partial<PythonEnv> & Pick<PythonEnv, "name" | "root" | "kind">): PythonEnv => ({
@@ -24,7 +24,17 @@ const envs: PythonEnv[] = [
   env({ name: "cpython 3.14.0", root: `${home}/.local/share/uv/python/cpython-3.14.0-linux-x86_64-gnu`, kind: "uv", source: "uv", version: "3.14.0" }),
   env({ name: "cpython 3.13.1", root: `${home}/.local/share/uv/python/cpython-3.13.1-linux-x86_64-gnu`, kind: "uv", source: "uv", version: "3.13.1" }),
   env({ name: "/usr/bin/python3", root: "/usr", python: "/usr/bin/python3", kind: "system", source: "PATH", version: "3.12.3" }),
+  env({ name: "20261130 MANDALA App", root: `${home}/R packages/20261130 MANDALA App`, python: `${home}/R packages/20261130 MANDALA App/renv.lock`, kind: "renv", source: "renv", version: "4.6.2", isVenv: false, deletable: false }),
+  env({ name: "aml-atlas", root: `${home}/work/aml-atlas`, python: `${home}/work/aml-atlas/renv.lock`, kind: "renv", source: "renv", version: "4.5.1", isVenv: false, deletable: false }),
 ];
+
+const renvPkgs: RenvInfo["packages"] = [
+  ["BiocManager", "1.30.27", "1.30.27", "CRAN"], ["ggplot2", "4.0.1", "4.0.1", "CRAN"], ["jsonlite", "2.0.0", "2.0.0", "CRAN"],
+  ["MANDALA", "0.1.0", "0.1.1", "GitHub merlab/MANDALA"], ["Matrix", "1.7-4", "1.7-4", "CRAN"], ["patchwork", "1.3.2", "1.3.2", "CRAN"],
+  ["renv", "1.1.7", "1.1.7", "CRAN"], ["Seurat", "5.4.0", "5.4.0", "CRAN"], ["SeuratObject", "5.3.0", "5.3.0", "CRAN"],
+  ["SingleCellExperiment", "1.32.0", null, "Bioconductor"], ["shiny", "1.11.1", "1.11.1", "CRAN"], ["data.table", null, "1.17.8", null],
+  ["MASS", "7.3-65", null, "CRAN", "recommended"],
+].map(([name, locked, installed, source, priority]) => ({ name: name!, locked, installed, source, priority: priority ?? null }));
 
 const pkgs: Package[] = [
   ["alembic", "1.14.0", "1.14.1"], ["anyio", "4.7.0", null], ["certifi", "2024.12.14", null],
@@ -52,6 +62,18 @@ export const mock = {
     }),
   meta: () => delay<EnvMeta>({ sizeBytes: 187_400_000, created: Date.now() / 1000 - 86400 * 23 }, 600),
   packages: (_: string, outdated = false) => delay(outdated ? pkgs.filter((p) => p.latest) : pkgs.map((p) => ({ ...p, latest: null })), outdated ? 1200 : 400),
+  renvInfo: (root: string) =>
+    delay<RenvInfo>({
+      rVersion: root.includes("aml") ? "4.5.1" : "4.6.2",
+      bioconductor: "3.22",
+      repositories: ["CRAN: https://cloud.r-project.org"],
+      lockfile: `${root}/renv.lock`,
+      lockModified: Date.now() / 1000 - 86400 * 2,
+      library: `${root}/renv/library/windows/R-4.6/x86_64-w64-mingw32`,
+      autoload: !root.includes("aml"),
+      packages: renvPkgs,
+      warnings: [],
+    }, 300),
   activation: (e: PythonEnv) =>
     delay<ShellCommand[]>([
       { shell: "bash / zsh", command: `source "${e.root}/bin/activate"` },

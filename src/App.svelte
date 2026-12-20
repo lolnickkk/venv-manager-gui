@@ -4,6 +4,7 @@
   import Toasts from "./lib/components/Toasts.svelte";
   import ContextMenu from "./lib/components/ContextMenu.svelte";
   import EnvDetail from "./lib/components/EnvDetail.svelte";
+  import RenvDetail from "./lib/components/RenvDetail.svelte";
   import CreateDialog from "./lib/components/CreateDialog.svelte";
   import SettingsDialog from "./lib/components/SettingsDialog.svelte";
   import { app } from "./lib/state.svelte";
@@ -84,7 +85,11 @@
 
     {#if app.selected}
       {#key app.selected.id}
-        <EnvDetail env={app.selected} />
+        {#if app.selected.kind === "renv"}
+          <RenvDetail env={app.selected} />
+        {:else}
+          <EnvDetail env={app.selected} />
+        {/if}
       {/key}
     {:else}
       <div class="grid h-full place-items-center">

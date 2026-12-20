@@ -3,6 +3,7 @@
 //! Sources: PATH (and `py -0p` on Windows), pyenv / pyenv-win, uv-managed
 //! Pythons, Conda, virtualenvwrapper, pipenv, Poetry, Hatch, the home folder
 //! and any folders the user asks to scan for project `.venv` directories.
+//! The same folders are searched for R projects managed by renv.
 
 use std::collections::{HashMap, HashSet};
 use std::fs;
@@ -95,6 +96,30 @@ fn walk(dir: &Path, depth: usize, found: &mut Vec<PathBuf>) {
             continue;
         }
         walk(&child, depth - 1, found);
+    }
+}
+
+/// renv projects (a folder with renv.lock or renv/activate.R) below `base`.
+pub fn find_renv_projects(base: &Path, max_depth: usize) -> Vec<PathBuf> {
+    let mut found = Vec::new();
+    walk_renv(base, max_depth, &mut found);
+    found
+}
+
+fn walk_renv(dir: &Path, depth: usize, found: &mut Vec<PathBuf>) {
+    if crate::renv::is_project(dir) {
+        found.push(dir.to_path_buf());
+        return;
+    }
+    if depth == 0 {
+        return;
+    }
+    for child in subdirs(dir) {
+        let name = file_name(&child);
+        if SKIP_DIRS.contains(&name.as_str()) || name.starts_with('.') || name == "renv" || is_symlink(&child) {
+            continue;
+        }
+        walk_renv(&child, depth - 1, found);
     }
 }
 
@@ -298,6 +323,16 @@ fn scan_path(ctx: &Ctx) -> Vec<PathBuf> {
 
 // ---------------------------------------------------------------- public API
 
+fn scan_renv(ctx: &Ctx, extra: &[PathBuf], scan_home: bool, out: &mut Vec<PythonEnv>) {
+    let mut folders: Vec<(PathBuf, usize)> = extra.iter().map(|f| (f.clone(), EXTRA_DEPTH)).collect();
+    if scan_home {
+        folders.push((ctx.home.clone(), HOME_DEPTH));
+    }
+    for (folder, depth) in folders {
+        out.extend(find_renv_projects(&folder, depth).iter().map(|root| crate::renv::project_env(root)));
+    }
+}
+
 fn key(path: &Path) -> String {
     let p = fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
     let s = p.to_string_lossy().into_owned();
@@ -311,6 +346,7 @@ pub fn discover(ctx: &Ctx, extra_dirs: &[PathBuf], scan_home: bool, probe: bool)
     scan_conda(ctx, &mut candidates);
     scan_uv(ctx, &mut candidates);
     scan_pyenv(ctx, &mut candidates);
+    scan_renv(ctx, extra_dirs, scan_home, &mut candidates);
 
     let mut envs: Vec<PythonEnv> = Vec::new();
     let mut seen_roots = HashSet::new();
@@ -353,7 +389,7 @@ pub fn discover(ctx: &Ctx, extra_dirs: &[PathBuf], scan_home: bool, probe: bool)
             let handles: Vec<_> = envs
                 .iter()
                 .enumerate()
-                .filter(|(_, e)| e.version.is_none())
+                .filter(|(_, e)| e.version.is_none() && e.kind != EnvKind::Renv)
                 .map(|(i, e)| {
                     let python = e.python.clone();
                     (i, s.spawn(move || probe_version(&python)))
@@ -495,4 +531,20 @@ pub mod tests {
         assert_eq!(envs.len(), 2);
         assert!(envs.iter().all(|e| e.kind == EnvKind::System && !e.deletable));
     }
+
+    #[test]
+    fn finds_renv_projects_in_added_folders() {
+        let dir = tempfile::tempdir().unwrap();
+        let base = dir.path().join("R packages");
+        crate::renv::tests::fake_project(&base.join("20261130 MANDALA App"));
+        fs::create_dir_all(base.join("plain folder")).unwrap();
+        let ctx = Ctx::isolated(&dir.path().join("home"));
+        let envs = discover(&ctx, std::slice::from_ref(&base), false, false);
+        let renv: Vec<_> = envs.iter().filter(|e| e.kind == EnvKind::Renv).collect();
+        assert_eq!(renv.len(), 1);
+        assert_eq!(renv[0].name, "20261130 MANDALA App");
+        assert_eq!(renv[0].version.as_deref(), Some("4.6.2"));
+        assert!(!renv[0].deletable);
+    }
+
 }

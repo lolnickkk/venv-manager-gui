@@ -3,6 +3,7 @@ mod jobs;
 mod models;
 mod ops;
 mod platform;
+mod renv;
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, RwLock};
@@ -10,7 +11,7 @@ use std::sync::{Arc, RwLock};
 use serde::Serialize;
 use tauri::State;
 
-use models::{Cmd, EnvDetails, EnvMeta, Package, PythonEnv, ShellCommand, Tools};
+use models::{Cmd, EnvDetails, EnvMeta, Package, PythonEnv, RenvInfo, ShellCommand, Tools};
 use ops::CreateRequest;
 use platform::Ctx;
 
@@ -95,6 +96,12 @@ async fn list_packages(state: State<'_, AppState>, python: String, outdated: boo
     blocking(move || ops::list_packages(Path::new(&python), &tools, outdated)).await?
 }
 
+/// What an renv project records and holds; read from files, R is not started.
+#[tauri::command]
+async fn renv_info(root: String) -> Res<RenvInfo> {
+    blocking(move || renv::info(Path::new(&root))).await
+}
+
 #[tauri::command]
 fn activation(env: PythonEnv) -> Vec<ShellCommand> {
     ops::activation_commands(&env)
@@ -167,6 +174,7 @@ pub fn run() {
             env_details,
             env_meta,
             list_packages,
+            renv_info,
             activation,
             plan_create,
             package_command,

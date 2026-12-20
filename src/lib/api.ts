@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 
-export type EnvKind = "venv" | "conda" | "uv" | "pyenv" | "system";
+export type EnvKind = "venv" | "conda" | "uv" | "pyenv" | "system" | "renv";
 
 export interface PythonEnv {
   id: string;
@@ -28,6 +28,28 @@ export interface EnvDetails {
   prefix: string;
   basePrefix: string;
   freeThreaded: boolean;
+}
+
+/** One package of an renv project: recorded in renv.lock and/or installed. */
+export interface RenvPackage {
+  name: string;
+  locked: string | null;
+  installed: string | null;
+  source: string | null;
+  /** "base" or "recommended": comes with R, not in the project library. */
+  priority: string | null;
+}
+
+export interface RenvInfo {
+  rVersion: string | null;
+  bioconductor: string | null;
+  repositories: string[];
+  lockfile: string | null;
+  lockModified: number | null;
+  library: string | null;
+  autoload: boolean;
+  packages: RenvPackage[];
+  warnings: string[];
 }
 
 export interface EnvMeta {
@@ -97,6 +119,7 @@ const real = {
   packages: (python: string, outdated = false) =>
     invoke<Package[]>("list_packages", { python, outdated }),
   activation: (env: PythonEnv) => invoke<ShellCommand[]>("activation", { env }),
+  renvInfo: (root: string) => invoke<RenvInfo>("renv_info", { root }),
   planCreate: (request: CreateRequest) => invoke<CreatePlan>("plan_create", { request }),
   packageCommand: (action: "install" | "upgrade" | "uninstall", python: string, names: string[]) =>
     invoke<Cmd>("package_command", { action, python, names }),

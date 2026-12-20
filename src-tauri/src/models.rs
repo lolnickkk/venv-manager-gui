@@ -10,6 +10,8 @@ pub enum EnvKind {
     Uv,
     Pyenv,
     System,
+    /// An R project managed by renv (read-only here).
+    Renv,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -117,4 +119,38 @@ pub struct Tools {
     pub uv: Option<String>,
     pub pyenv: Option<String>,
     pub conda: Option<String>,
+}
+
+/// One package of an renv project: what renv.lock records and what the
+/// project library holds.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct RenvPackage {
+    pub name: String,
+    /// Version recorded in renv.lock.
+    pub locked: Option<String>,
+    /// Version installed in the project library.
+    pub installed: Option<String>,
+    /// Where it comes from: "CRAN", "Bioconductor", "GitHub merlab/MANDALA"…
+    pub source: Option<String>,
+    /// "base" or "recommended": installed with R itself, not in the project library.
+    pub priority: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct RenvInfo {
+    pub r_version: Option<String>,
+    pub bioconductor: Option<String>,
+    /// "CRAN: https://cloud.r-project.org"…
+    pub repositories: Vec<String>,
+    pub lockfile: Option<String>,
+    /// Unix seconds.
+    pub lock_modified: Option<i64>,
+    pub library: Option<String>,
+    /// The project .Rprofile loads renv when R starts in the folder.
+    pub autoload: bool,
+    pub packages: Vec<RenvPackage>,
+    /// Problems worth showing, such as an unreadable renv.lock.
+    pub warnings: Vec<String>,
 }
